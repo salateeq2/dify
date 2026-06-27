@@ -24,9 +24,11 @@ import {
 import { submitHumanInputForm as submitHumanInputFormService } from '@/service/workflow'
 import { TransferMethod } from '@/types/app'
 import { formatBooleanInputs } from '@/utils/model-config'
+import { useWebAppStore } from '@/context/web-app-context'
 import Chat from '../chat'
 import { useChat } from '../chat/hooks'
 import { getLastAnswer, isValidGeneratedAnswer } from '../utils'
+import { getPublicChatBranding } from './brand'
 import { useChatWithHistoryContext } from './context'
 
 const ChatWrapper = () => {
@@ -55,6 +57,11 @@ const ChatWrapper = () => {
     allInputsHidden,
     initUserVariables,
   } = useChatWithHistoryContext()
+  const shareCode = useWebAppStore(s => s.shareCode)
+  const branding = getPublicChatBranding({
+    appData,
+    shareCode,
+  })
 
   const appSourceType = isInstalledApp ? AppSourceType.installedApp : AppSourceType.webApp
 
@@ -71,9 +78,23 @@ const ChatWrapper = () => {
         fileUploadConfig: (config as any).system_parameters,
       },
       supportFeedback: true,
-      opening_statement: currentConversationItem?.introduction || (config as any).opening_statement,
+      opening_statement: currentConversationItem?.introduction || branding?.welcomeStatement || (config as any).opening_statement,
+      suggested_questions: branding?.quickPrompts || (config as any).suggested_questions,
     } as ChatConfig
-  }, [appParams, currentConversationItem?.introduction])
+  }, [appParams, branding?.quickPrompts, branding?.welcomeStatement, currentConversationItem?.introduction])
+  const brandedAppData = useMemo(() => {
+    if (!appData || !branding)
+      return appData
+
+    return {
+      ...appData,
+      site: {
+        ...appData.site,
+        title: branding.title,
+        description: branding.subtitle,
+      },
+    }
+  }, [appData, branding])
   const {
     chatList,
     handleSend,
@@ -244,14 +265,52 @@ const ChatWrapper = () => {
   ])
 
   const welcome = useMemo(() => {
-    const welcomeMessage = chatList.find(item => item.isOpeningStatement)
     if (respondingState)
       return null
     if (currentConversationId)
       return null
-    if (!welcomeMessage)
-      return null
     if (!collapsed && inputsForms.length > 0 && !allInputsHidden)
+      return null
+    if (branding) {
+      return (
+        <div className="mx-auto max-w-[1120px] px-4 pb-8 pt-6 md:px-6 lg:px-8">
+          <div className="ih-advisory-hero">
+            <div className="ih-advisory-masthead">
+              <div className="ih-advisory-kicker">{branding.assistantLabel}</div>
+              <div className="ih-advisory-accent-line" />
+              <h1 className="ih-advisory-display">{branding.title}</h1>
+              <p className="ih-advisory-subtitle">{branding.subtitle}</p>
+            </div>
+            <div className="ih-advisory-grid">
+              <section className="ih-advisory-panel">
+                <span className="ih-advisory-eyebrow">Advisory Workspace</span>
+                <h2 className="ih-advisory-panel-title">{branding.introTitle}</h2>
+                <p className="ih-advisory-panel-copy">{branding.introDescription}</p>
+              </section>
+              <section className="ih-advisory-panel ih-advisory-panel-primary">
+                <span className="ih-advisory-eyebrow">Executive Prompting</span>
+                <h2 className="ih-advisory-panel-title">{branding.emptyHeading}</h2>
+                <p className="ih-advisory-panel-copy">{branding.emptyHelper}</p>
+                <div className="mt-6 flex flex-wrap gap-2">
+                  {branding.quickPrompts.map(prompt => (
+                    <button
+                      key={prompt}
+                      type="button"
+                      className="chat-suggestion-chip"
+                      onClick={() => doSend(prompt)}
+                    >
+                      {prompt}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      )
+    }
+    const welcomeMessage = chatList.find(item => item.isOpeningStatement)
+    if (!welcomeMessage)
       return null
     if (welcomeMessage.suggestedQuestions && welcomeMessage.suggestedQuestions?.length > 0) {
       return (
@@ -293,31 +352,33 @@ const ChatWrapper = () => {
     appData?.site.icon_background,
     appData?.site.icon_type,
     appData?.site.icon_url,
+    branding,
     chatList,
     collapsed,
     currentConversationId,
+    doSend,
     inputsForms.length,
     respondingState,
     allInputsHidden,
   ])
 
-  const answerIcon = (appData?.site && appData.site.use_icon_as_answer_icon)
+  const answerIcon = (brandedAppData?.site && brandedAppData.site.use_icon_as_answer_icon)
     ? (
         <AnswerIcon
-          iconType={appData.site.icon_type}
-          icon={appData.site.icon}
-          background={appData.site.icon_background}
-          imageUrl={appData.site.icon_url}
+          iconType={brandedAppData.site.icon_type}
+          icon={brandedAppData.site.icon}
+          background={brandedAppData.site.icon_background}
+          imageUrl={brandedAppData.site.icon_url}
         />
       )
     : null
 
   return (
     <div
-      className="h-full overflow-hidden bg-chatbot-bg"
+      className={cn('h-full overflow-hidden bg-chatbot-bg', branding && 'ih-advisory-chat-surface')}
     >
       <Chat
-        appData={appData ?? undefined}
+        appData={brandedAppData ?? undefined}
         config={appConfig}
         chatList={messageList}
         isResponding={respondingState}

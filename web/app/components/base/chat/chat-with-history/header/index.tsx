@@ -20,6 +20,8 @@ import { useTranslation } from 'react-i18next'
 import ActionButton, { ActionButtonState } from '@/app/components/base/action-button'
 import AppIcon from '@/app/components/base/app-icon'
 import ViewFormDropdown from '@/app/components/base/chat/chat-with-history/inputs-form/view-form-dropdown'
+import { useWebAppStore } from '@/context/web-app-context'
+import { getPublicChatBranding } from '../brand'
 import RenameModal from '@/app/components/base/chat/chat-with-history/sidebar/rename-modal'
 import {
   useChatWithHistoryContext,
@@ -45,6 +47,13 @@ const Header = () => {
   } = useChatWithHistoryContext()
   const { t } = useTranslation()
   const isSidebarCollapsed = sidebarCollapseState
+  const shareCode = useWebAppStore(s => s.shareCode)
+  const branding = getPublicChatBranding({
+    appData,
+    shareCode,
+  })
+  const displayTitle = branding?.title || appData?.site.title
+  const displaySubtitle = branding?.subtitle
 
   const isPin = pinnedConversationList.some(item => item.id === currentConversationId)
 
@@ -82,7 +91,7 @@ const Header = () => {
 
   return (
     <>
-      <div className="flex h-14 shrink-0 items-center justify-between p-3">
+      <div className={cn('flex h-14 shrink-0 items-center justify-between p-3', branding && 'ih-advisory-header')}>
         <div className={cn('flex items-center gap-1 transition-all duration-200 ease-in-out', !isSidebarCollapsed && 'user-select-none opacity-0')}>
           <ActionButton className={cn(!isSidebarCollapsed && 'cursor-default')} size="l" onClick={() => handleSidebarCollapse(false)}>
             <RiLayoutRight2Line className="h-[18px] w-[18px]" />
@@ -97,7 +106,16 @@ const Header = () => {
             />
           </div>
           {!currentConversationId && (
-            <div className={cn('grow truncate system-md-semibold text-text-secondary')}>{appData?.site.title}</div>
+            <div className="min-w-0 grow">
+              <div className={cn('truncate system-md-semibold text-text-secondary', branding && 'ih-advisory-brand-title')}>
+                {displayTitle}
+              </div>
+              {displaySubtitle && (
+                <div className="truncate text-[11px] font-medium tracking-[0.22em] text-[var(--ih-muted)] uppercase">
+                  {displaySubtitle}
+                </div>
+              )}
+            </div>
           )}
           {currentConversationId && currentConversationItem && isSidebarCollapsed && (
             <>

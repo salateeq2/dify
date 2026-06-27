@@ -7,6 +7,7 @@ import { renderWithSystemFeatures as render } from '@/__tests__/utils/mock-syste
 import ChatWithHistory from '@/app/components/base/chat/chat-with-history'
 import { useChatWithHistory } from '@/app/components/base/chat/chat-with-history/hooks'
 import { useThemeContext } from '@/app/components/base/chat/embedded-chatbot/theme/theme-context'
+import { useWebAppStore } from '@/context/web-app-context'
 import useBreakpoints, { MediaType } from '@/hooks/use-breakpoints'
 import useDocumentTitle from '@/hooks/use-document-title'
 
@@ -95,6 +96,9 @@ const defaultHookReturn: HookReturn = {
 describe('Base Chat Flow', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    useWebAppStore.setState({
+      shareCode: null,
+    })
     vi.mocked(useBreakpoints).mockReturnValue(MediaType.pc)
     vi.mocked(useChatWithHistory).mockReturnValue(defaultHookReturn)
     renderHook(() => useThemeContext()).result.current.buildTheme()
@@ -150,6 +154,19 @@ describe('Base Chat Flow', () => {
       expect(container.querySelector('.mobile-chat-shell')).toBeInTheDocument()
       expect(container.querySelector('.rounded-t-2xl')).toBeInTheDocument()
       expect(container.querySelector('.rounded-2xl')).not.toBeInTheDocument()
+    })
+
+    it('applies the advisory branding shell when the public share code matches the I.H. Consultants assistant', () => {
+      useWebAppStore.setState({
+        shareCode: 'jQlFm2keQdgfwC8Z',
+      })
+
+      const { container } = render(<ChatWithHistory />)
+
+      expect(container.firstChild).toHaveClass('ih-advisory-chat')
+      expect(screen.getByText('I.H. Consultants')).toBeInTheDocument()
+      expect(screen.getByText('Strategic & Financial Advisory Intelligence')).toBeInTheDocument()
+      expect(useDocumentTitle).toHaveBeenCalledWith('I.H. Consultants')
     })
   })
 })

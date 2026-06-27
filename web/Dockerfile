@@ -1,4 +1,4 @@
-# base image
+﻿# base image
 FROM node:22.22.1-alpine AS base
 LABEL maintainer="takatost@gmail.com"
 
@@ -31,7 +31,7 @@ COPY packages /app/packages
 RUN corepack install
 
 # Install workspace dependencies for the Docker build environment.
-RUN VITE_GIT_HOOKS=0 pnpm install --frozen-lockfile
+RUN pnpm config set fetch-timeout 1800000 && pnpm config set fetch-retries 10 && pnpm config set fetch-retry-mintimeout 20000 && pnpm config set fetch-retry-maxtimeout 180000 && pnpm config set network-concurrency 4 && VITE_GIT_HOOKS=0 pnpm install --frozen-lockfile
 
 # build resources
 FROM base AS builder

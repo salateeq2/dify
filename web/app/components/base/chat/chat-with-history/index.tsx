@@ -9,7 +9,9 @@ import {
 import Loading from '@/app/components/base/loading'
 import useBreakpoints, { MediaType } from '@/hooks/use-breakpoints'
 import useDocumentTitle from '@/hooks/use-document-title'
+import { useWebAppStore } from '@/context/web-app-context'
 import { useThemeContext } from '../embedded-chatbot/theme/theme-context'
+import { getPublicChatBranding } from './brand'
 import ChatWrapper from './chat-wrapper'
 import {
   ChatWithHistoryContext,
@@ -37,6 +39,11 @@ const ChatWithHistory: FC<ChatWithHistoryProps> = ({
   const isSidebarCollapsed = sidebarCollapseState
   const customConfig = appData?.custom_config
   const site = appData?.site
+  const shareCode = useWebAppStore(s => s.shareCode)
+  const branding = getPublicChatBranding({
+    appData,
+    shareCode,
+  })
 
   const [showSidePanel, setShowSidePanel] = useState(false)
 
@@ -49,11 +56,12 @@ const ChatWithHistory: FC<ChatWithHistoryProps> = ({
       setShowSidePanel(false)
   }, [isSidebarCollapsed])
 
-  useDocumentTitle(site?.title || 'Chat')
+  useDocumentTitle(branding?.title || site?.title || 'Chat')
 
   return (
     <div className={cn(
       'flex h-full bg-background-default-burn',
+      branding && 'ih-advisory-chat',
       isMobile && 'flex-col',
       className,
     )}
@@ -83,7 +91,12 @@ const ChatWithHistory: FC<ChatWithHistoryProps> = ({
             <Sidebar isPanel panelVisible={showSidePanel} />
           </div>
         )}
-        <div className={cn('flex h-full flex-col overflow-hidden border-[0,5px] border-components-panel-border-subtle bg-chatbot-bg', isMobile ? 'rounded-t-2xl' : 'rounded-2xl')}>
+        <div className={cn(
+          'flex h-full flex-col overflow-hidden border-[0,5px] border-components-panel-border-subtle bg-chatbot-bg',
+          branding && 'ih-advisory-shell',
+          isMobile ? 'rounded-t-2xl' : 'rounded-2xl',
+        )}
+        >
           {!isMobile && <Header />}
           {appChatListDataLoading && (
             <Loading type="app" />

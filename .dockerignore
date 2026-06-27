@@ -1,4 +1,4 @@
-**/node_modules
+﻿**/node_modules
 **/.pnpm-store
 **/dist
 **/.next
@@ -13,3 +13,12 @@
 *.md
 !web/README.md
 !api/README.md
+docker/volumes
+docker/volumes/**
+**/.venv
+**/.venv/**
+docker/volumes/
+docker/volumes/**
+**/.venv/
+**/.venv/**
+
